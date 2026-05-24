@@ -1,0 +1,41 @@
+[build-system]
+requires = [
+    "pybind11>=2.13",
+    "scikit-build-core>=0.10",
+]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "live2d-cubism-opengl"
+version = "0.1.0a0"
+description = "Python bindings scaffold for Live2D Cubism Native OpenGL"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "See workspace LICENSE.md and Core licensing terms." }
+authors = [
+    { name = "Workspace Maintainers" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: Other/Proprietary License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: C++",
+    "Topic :: Multimedia :: Graphics :: 3D Rendering",
+]
+
+[project.optional-dependencies]
+demo = [
+    "glfw>=2.7",
+    "PyOpenGL>=3.1.7",
+    "Pillow>=10.0",
+]
+
+[tool.scikit-build]
+cmake.version = ">=3.16"
+wheel.packages = ["src/live2d_cubism"]
+build-dir = "build/{wheel_tag}"

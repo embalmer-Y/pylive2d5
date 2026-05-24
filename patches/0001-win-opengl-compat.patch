@@ -1,0 +1,198 @@
+diff --git a/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp b/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
+index 5d4fe7b..cac257c 100644
+--- a/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
++++ b/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
+@@ -14,8 +14,11 @@
+ 
+ #ifdef CSM_TARGET_WIN_GL
+ #include <Windows.h>
++#include <cstring>
+ #endif
+ 
++#include <cstdlib>
++
+ //------------ LIVE2D NAMESPACE ------------
+ namespace Live2D { namespace Cubism { namespace Framework { namespace Rendering {
+ 
+@@ -389,6 +392,19 @@ void CubismRenderer_OpenGLES2::InitializeGlFunctions()
+         return;
+     }
+ 
++    // Framework OpenGL calls rely on extension entry points (for example FBO APIs).
++    // Ensure GLEW has initialized pointers for the current context before any renderer setup.
++    glewExperimental = GL_TRUE;
++    if (glewInit() != GLEW_OK)
++    {
++        CubismLogError("glewInit() failed during renderer initialization.");
++        s_isInitializeGlFunctionsSuccess = false;
++        return;
++    }
++
++    // Some drivers may emit a benign error during glewInit.
++    glGetError();
++
+     s_isInitializeGlFunctionsSuccess = true; //失敗した場合にフラグをfalseにする
+ 
+     glActiveTexture = (PFNGLACTIVETEXTUREPROC)WinGlGetProcAddress("glActiveTexture");
+@@ -428,17 +444,70 @@ void CubismRenderer_OpenGLES2::InitializeGlFunctions()
+     glDeleteShader = (PFNGLDELETESHADERPROC)WinGlGetProcAddress("glDeleteShader");
+ 
+     glGenFramebuffers = (PFNGLGENFRAMEBUFFERSEXTPROC)WinGlGetProcAddress("glGenFramebuffers");
++    if (glGenFramebuffers == NULL)
++    {
++        glGenFramebuffers = (PFNGLGENFRAMEBUFFERSEXTPROC)WinGlGetProcAddress("glGenFramebuffersEXT");
++    }
++
+     glGenRenderbuffers = (PFNGLGENRENDERBUFFERSEXTPROC)WinGlGetProcAddress("glGenRenderbuffers");
++    if (glGenRenderbuffers == NULL)
++    {
++        glGenRenderbuffers = (PFNGLGENRENDERBUFFERSEXTPROC)WinGlGetProcAddress("glGenRenderbuffersEXT");
++    }
++
+     glBindFramebuffer = (PFNGLBINDFRAMEBUFFEREXTPROC)WinGlGetProcAddress("glBindFramebuffer");
++    if (glBindFramebuffer == NULL)
++    {
++        glBindFramebuffer = (PFNGLBINDFRAMEBUFFEREXTPROC)WinGlGetProcAddress("glBindFramebufferEXT");
++    }
++
+     glBlitFramebuffer = (PFNGLBLITFRAMEBUFFERPROC)WinGlGetProcAddress("glBlitFramebuffer");
++    if (glBlitFramebuffer == NULL)
++    {
++        glBlitFramebuffer = (PFNGLBLITFRAMEBUFFERPROC)WinGlGetProcAddress("glBlitFramebufferEXT");
++    }
++
+     glFramebufferTexture2D = (PFNGLFRAMEBUFFERTEXTURE2DEXTPROC)WinGlGetProcAddress("glFramebufferTexture2D");
++    if (glFramebufferTexture2D == NULL)
++    {
++        glFramebufferTexture2D = (PFNGLFRAMEBUFFERTEXTURE2DEXTPROC)WinGlGetProcAddress("glFramebufferTexture2DEXT");
++    }
++
+     glDeleteFramebuffers = (PFNGLDELETEFRAMEBUFFERSEXTPROC)WinGlGetProcAddress("glDeleteFramebuffers");
++    if (glDeleteFramebuffers == NULL)
++    {
++        glDeleteFramebuffers = (PFNGLDELETEFRAMEBUFFERSEXTPROC)WinGlGetProcAddress("glDeleteFramebuffersEXT");
++    }
++
+     glBindRenderbuffer = (PFNGLBINDRENDERBUFFEREXTPROC)WinGlGetProcAddress("glBindRenderbuffer");
++    if (glBindRenderbuffer == NULL)
++    {
++        glBindRenderbuffer = (PFNGLBINDRENDERBUFFEREXTPROC)WinGlGetProcAddress("glBindRenderbufferEXT");
++    }
++
+     glDeleteRenderbuffers = (PFNGLDELETERENDERBUFFERSEXTPROC)WinGlGetProcAddress("glDeleteRenderbuffers");
++    if (glDeleteRenderbuffers == NULL)
++    {
++        glDeleteRenderbuffers = (PFNGLDELETERENDERBUFFERSEXTPROC)WinGlGetProcAddress("glDeleteRenderbuffersEXT");
++    }
+ 
+     glRenderbufferStorage = (PFNGLRENDERBUFFERSTORAGEEXTPROC)WinGlGetProcAddress("glRenderbufferStorage");
++    if (glRenderbufferStorage == NULL)
++    {
++        glRenderbufferStorage = (PFNGLRENDERBUFFERSTORAGEEXTPROC)WinGlGetProcAddress("glRenderbufferStorageEXT");
++    }
++
+     glFramebufferRenderbuffer = (PFNGLFRAMEBUFFERRENDERBUFFEREXTPROC)WinGlGetProcAddress("glFramebufferRenderbuffer");
++    if (glFramebufferRenderbuffer == NULL)
++    {
++        glFramebufferRenderbuffer = (PFNGLFRAMEBUFFERRENDERBUFFEREXTPROC)WinGlGetProcAddress("glFramebufferRenderbufferEXT");
++    }
++
+     glCheckFramebufferStatus = (PFNGLCHECKFRAMEBUFFERSTATUSEXTPROC)WinGlGetProcAddress("glCheckFramebufferStatus");
++    if (glCheckFramebufferStatus == NULL)
++    {
++        glCheckFramebufferStatus = (PFNGLCHECKFRAMEBUFFERSTATUSEXTPROC)WinGlGetProcAddress("glCheckFramebufferStatusEXT");
++    }
+     glGetVertexAttribiv = (PFNGLGETVERTEXATTRIBIVPROC)WinGlGetProcAddress("glGetVertexAttribiv");
+ 
+     if (CanUseTextureBarrier())
+@@ -450,6 +519,21 @@ void CubismRenderer_OpenGLES2::InitializeGlFunctions()
+ void* CubismRenderer_OpenGLES2::WinGlGetProcAddress(const csmChar* name)
+ {
+     void* ptr = wglGetProcAddress(name);
++
++    // WGL can return sentinel non-null values for unsupported functions.
++    if (ptr == NULL ||
++        ptr == reinterpret_cast<void*>(0x1) ||
++        ptr == reinterpret_cast<void*>(0x2) ||
++        ptr == reinterpret_cast<void*>(0x3) ||
++        ptr == reinterpret_cast<void*>(-1))
++    {
++        HMODULE glModule = GetModuleHandleA("opengl32.dll");
++        if (glModule != NULL)
++        {
++            ptr = reinterpret_cast<void*>(GetProcAddress(glModule, name));
++        }
++    }
++
+     if (ptr == NULL)
+     {
+         CubismLogError("WinGlGetProcAddress() failed :: %s" , name ) ;
+@@ -556,15 +640,35 @@ void CubismRenderer_OpenGLES2::Initialize(CubismModel* model)
+ 
+ void CubismRenderer_OpenGLES2::Initialize(CubismModel* model, csmInt32 maskBufferCount)
+ {
+-    // 1未満は1に補正する
+-    if (maskBufferCount < 1)
++    // 0未満は0に補正する。
++    // 0を指定した場合はマスク用レンダーテクスチャを作成しない。
++    if (maskBufferCount < 0)
+     {
+-        maskBufferCount = 1;
+-        CubismLogWarning("The number of render textures must be an integer greater than or equal to 1. Set the number of render textures to 1.");
++        maskBufferCount = 0;
++        CubismLogWarning("The number of render textures must be a non-negative integer. Set the number of render textures to 0.");
+     }
+ 
++#ifdef CSM_TARGET_WIN_GL
++    if (s_isFirstInitializeGlFunctions)
++    {
++        InitializeGlFunctions();
++    }
++
++    if (!s_isInitializeGlFunctionsSuccess)
++    {
++        CubismLogError("OpenGL function binding failed during renderer initialization.");
++        return;
++    }
++#endif
++
+     _modelRenderTargets.Clear();
+-    if (model->IsBlendModeEnabled())
++    csmBool disableBlendModeRenderTarget = false;
++    if (const char* disableBlendModeRenderTargetEnv = std::getenv("LIVE2D_CUBISM_DISABLE_BLENDMODE_RT"))
++    {
++        disableBlendModeRenderTarget = disableBlendModeRenderTargetEnv[0] == '1';
++    }
++
++    if (model->IsBlendModeEnabled() && !disableBlendModeRenderTarget)
+     {
+         // オフスクリーンの作成
+         // TextureBarrierが使えない環境では2枚作成する
+@@ -579,7 +683,7 @@ void CubismRenderer_OpenGLES2::Initialize(CubismModel* model, csmInt32 maskBuffe
+         }
+     }
+ 
+-    if (model->IsUsingMasking())
++    if (maskBufferCount > 0 && model->IsUsingMasking())
+     {
+         _drawableClippingManager = CSM_NEW CubismClippingManager_OpenGLES2();  //クリッピングマスク・バッファ前処理方式を初期化
+         _drawableClippingManager->Initialize(
+@@ -597,7 +701,7 @@ void CubismRenderer_OpenGLES2::Initialize(CubismModel* model, csmInt32 maskBuffe
+         }
+     }
+ 
+-    if (model->IsUsingMaskingForOffscreen())
++    if (maskBufferCount > 0 && model->IsUsingMaskingForOffscreen())
+     {
+         _offscreenClippingManager = CSM_NEW CubismClippingManager_OpenGLES2();  //クリッピングマスク・バッファ前処理方式を初期化
+         _offscreenClippingManager->Initialize(
+@@ -623,7 +727,8 @@ void CubismRenderer_OpenGLES2::Initialize(CubismModel* model, csmInt32 maskBuffe
+     // オフスクリーンの数が0の場合は何もしない
+     if (offscreenCount > 0)
+     {
+-        _offscreenList = csmVector<CubismOffscreenRenderTarget_OpenGLES2>(offscreenCount);
++        _offscreenList.Clear();
++        _offscreenList.PrepareCapacity(offscreenCount);
+         for (csmInt32 offscreenIndex = 0; offscreenIndex < offscreenCount; ++offscreenIndex)
+         {
+             CubismOffscreenRenderTarget_OpenGLES2 renderTarget;
