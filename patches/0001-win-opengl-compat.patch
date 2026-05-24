@@ -1,7 +1,7 @@
-diff --git a/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp b/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
+diff --git a/vendor/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp b/vendor/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
 index 5d4fe7b..cac257c 100644
---- a/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
-+++ b/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
+--- a/vendor/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
++++ b/vendor/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp
 @@ -14,8 +14,11 @@
  
  #ifdef CSM_TARGET_WIN_GL

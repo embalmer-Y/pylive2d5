@@ -20,8 +20,8 @@ function Resolve-RepositoryRoot {
         return (Resolve-Path -Path $ExplicitRepoRoot).Path
     }
 
-    # bindings/python/scripts -> repository root
-    return (Resolve-Path -Path (Join-Path $ScriptRoot "../../..")).Path
+    # bindings/python/scripts -> python package root
+    return (Resolve-Path -Path (Join-Path $ScriptRoot "..")).Path
 }
 
 function Resolve-PatchPath {
@@ -38,14 +38,14 @@ function Resolve-PatchPath {
     # 2) Relative to repository root.
     $candidates += (Join-Path $ResolvedRepoRoot $PatchArgument)
 
-    # 3) Relative to default patch directory under bindings/python/patches.
-    $candidates += (Join-Path $ResolvedRepoRoot (Join-Path "bindings/python/patches" $PatchArgument))
+    # 3) Relative to the default patch directory under patches/.
+    $candidates += (Join-Path $ResolvedRepoRoot (Join-Path "patches" $PatchArgument))
 
     # 4) If extension omitted, try .patch variants.
     if (-not $PatchArgument.EndsWith(".patch", [System.StringComparison]::OrdinalIgnoreCase)) {
         $candidates += "$PatchArgument.patch"
         $candidates += (Join-Path $ResolvedRepoRoot "$PatchArgument.patch")
-        $candidates += (Join-Path $ResolvedRepoRoot (Join-Path "bindings/python/patches" "$PatchArgument.patch"))
+        $candidates += (Join-Path $ResolvedRepoRoot (Join-Path "patches" "$PatchArgument.patch"))
     }
 
     foreach ($candidate in $candidates) {

@@ -10,10 +10,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(SDK_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../..)
-set(CORE_PATH ${SDK_ROOT_PATH}/Core)
-set(FRAMEWORK_PATH ${SDK_ROOT_PATH}/Framework)
-set(THIRD_PARTY_PATH ${SDK_ROOT_PATH}/Samples/OpenGL/thirdParty)
+set(PROJECT_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
+set(VENDOR_ROOT_PATH ${PROJECT_ROOT_PATH}/vendor)
+set(CORE_PATH ${VENDOR_ROOT_PATH}/Core)
+set(FRAMEWORK_PATH ${VENDOR_ROOT_PATH}/Framework)
+set(THIRD_PARTY_PATH ${VENDOR_ROOT_PATH}/third_party)
 set(GLEW_PATH ${THIRD_PARTY_PATH}/glew)
 
 if(NOT EXISTS ${CORE_PATH}/include/Live2DCubismCore.h)
@@ -22,7 +23,7 @@ endif()
 
 if(NOT EXISTS ${GLEW_PATH}/build/cmake/CMakeLists.txt)
   message(FATAL_ERROR
-    "GLEW is not prepared under ${GLEW_PATH}. Run Samples/OpenGL/thirdParty/scripts/setup_glew_glfw(.bat) first."
+    "GLEW is not prepared under ${GLEW_PATH}. Run scripts/prepare_windows.ps1 first."
   )
 endif()
 

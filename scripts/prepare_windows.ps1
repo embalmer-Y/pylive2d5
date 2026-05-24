@@ -2,15 +2,17 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$RepoRoot = Split-Path -Parent (Split-Path -Parent $ProjectRoot)
-$ThirdPartyRoot = Join-Path $RepoRoot "Samples/OpenGL/thirdParty"
+$VendorRoot = Join-Path $ProjectRoot "vendor"
+$ThirdPartyRoot = Join-Path $VendorRoot "third_party"
+$GlewRoot = Join-Path $ThirdPartyRoot "glew"
 
 Write-Host "[prepare] Project root: $ProjectRoot"
 
 python -m pip install pybind11 scikit-build-core cmake
 
-if (-not (Test-Path (Join-Path $ThirdPartyRoot "glew/build/cmake/CMakeLists.txt"))) {
-    Write-Host "[prepare] Downloading GLEW and GLFW..."
+if (-not (Test-Path (Join-Path $GlewRoot "build/cmake/CMakeLists.txt"))) {
+    Write-Host "[prepare] Downloading GLEW..."
+    New-Item -ItemType Directory -Force $ThirdPartyRoot | Out-Null
     Push-Location $ThirdPartyRoot
     try {
         $ProgressPreference = 'SilentlyContinue'
@@ -20,12 +22,6 @@ if (-not (Test-Path (Join-Path $ThirdPartyRoot "glew/build/cmake/CMakeLists.txt"
         if (Test-Path glew) { Remove-Item -Recurse -Force glew }
         Rename-Item glew-2.2.0 glew
         Remove-Item glew.zip
-
-        Invoke-WebRequest -Uri "https://github.com/glfw/glfw/releases/download/3.4/glfw-3.4.zip" -OutFile glfw.zip
-        Expand-Archive -Force glfw.zip .
-        if (Test-Path glfw) { Remove-Item -Recurse -Force glfw }
-        Rename-Item glfw-3.4 glfw
-        Remove-Item glfw.zip
     }
     finally {
         Pop-Location

@@ -2,6 +2,8 @@
 
 Python bindings for the Live2D Cubism Native SDK OpenGL backend.
 
+This repository is intended to contain the Python package only, plus the minimum vendored SDK subset required to build it. It should not include the full Cubism Native SDK tree.
+
 This subproject provides:
 
 - a native `Runtime` wrapper for Cubism Framework startup and shutdown
@@ -23,6 +25,10 @@ The wrapper assumes:
 
 - `src/live2d_cubism/`: Python package source
 - `src/native/`: pybind11 native bridge
+- `vendor/Core/`: vendored Cubism Core headers and libraries required by the binding build
+- `vendor/Framework/`: vendored Cubism Framework sources required by the binding build
+- `vendor/third_party/glew/`: vendored GLEW build input used by the Framework OpenGL build
+- `vendor/third_party/stb/`: vendored stb image headers used by native texture upload
 - `demo/feature_demo.py`: feature matrix / smoke demo
 - `demo/model_viewer.py`: realtime interactive viewer
 - `demo/texture_preview.py`: texture-only fallback viewer
@@ -60,7 +66,7 @@ That installs:
 
 ## Windows Installation
 
-From `bindings/python`:
+From the package root:
 
 ```powershell
 pwsh -NoProfile -File scripts/prepare_windows.ps1
@@ -76,41 +82,39 @@ python -m pip install -e .[demo]
 
 ## SDK Compatibility Patch
 
-The current Windows realtime renderer path relies on a small compatibility patch for `Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp`.
+The current Windows realtime renderer path relies on a small compatibility patch for `vendor/Framework/src/Rendering/OpenGL/CubismRenderer_OpenGLES2.cpp`.
 
-Apply it from the repository root:
+Apply it from the package root:
 
 ```powershell
-pwsh -NoProfile -File bindings/python/scripts/manage_patch.ps1 -Patch 0001-win-opengl-compat.patch -Action apply
+pwsh -NoProfile -File scripts/manage_patch.ps1 -Patch 0001-win-opengl-compat.patch -Action apply
 ```
 
 Check whether it applies cleanly:
 
 ```powershell
-pwsh -NoProfile -File bindings/python/scripts/manage_patch.ps1 -Patch 0001-win-opengl-compat.patch -Action check
+pwsh -NoProfile -File scripts/manage_patch.ps1 -Patch 0001-win-opengl-compat.patch -Action check
 ```
 
 Revert it:
 
 ```powershell
-pwsh -NoProfile -File bindings/python/scripts/manage_patch.ps1 -Patch 0001-win-opengl-compat.patch -Action revert
+pwsh -NoProfile -File scripts/manage_patch.ps1 -Patch 0001-win-opengl-compat.patch -Action revert
 ```
 
 After applying the patch, rebuild the Python package:
 
 ```powershell
-Set-Location bindings/python
 python -m pip install -e .[demo]
 ```
 
 ## Running the Demo
 
-All commands below assume the repository root is `D:/Software/project/CubismSdkForNative-5-r.5`.
+All commands below assume the current directory is the package root.
 
 ### 1. Feature matrix / smoke demo
 
 ```powershell
-Set-Location bindings/python
 python demo/feature_demo.py
 ```
 
@@ -123,7 +127,6 @@ python demo/feature_demo.py demo/resources/椿/椿.model3.json --run-full-demo
 ### 2. Interactive realtime viewer
 
 ```powershell
-Set-Location bindings/python
 python demo/model_viewer.py
 ```
 
@@ -143,13 +146,12 @@ Controls:
 ### 3. Texture preview fallback
 
 ```powershell
-Set-Location bindings/python
 python demo/texture_preview.py demo/resources/椿/椿.model3.json
 ```
 
 ## Testing
 
-Run unit tests from `bindings/python`:
+Run unit tests from the package root:
 
 ```powershell
 python -m unittest discover tests
@@ -166,6 +168,7 @@ Tests cover:
 ## Current Known Constraints
 
 - The native extension must be rebuilt after SDK source changes or patch application.
+- The package vendors only the SDK subset needed by the binding build; do not add the rest of the Cubism SDK tree to this repository.
 - Windows realtime rendering is currently the best-tested path.
 - Linux support is scaffolded in CMake, but the demo workflow is primarily validated on Windows.
 - Cubism Core licensing still governs redistribution of binaries and model assets.

@@ -24,6 +24,8 @@ std::vector<std::filesystem::path> BuildShaderSearchRoots()
 
     for (int depth = 0; depth < 6 && !current.empty(); ++depth)
     {
+        roots.push_back(current / "vendor" / "Framework" / "src" / "Rendering" / "OpenGL" / "Shaders" / "Standard");
+        roots.push_back(current / "vendor" / "Framework" / "src" / "Rendering" / "OpenGL" / "Shaders" / "StandardES");
         roots.push_back(current / "Framework" / "src" / "Rendering" / "OpenGL" / "Shaders" / "Standard");
         roots.push_back(current / "Framework" / "src" / "Rendering" / "OpenGL" / "Shaders" / "StandardES");
         current = current.parent_path();
